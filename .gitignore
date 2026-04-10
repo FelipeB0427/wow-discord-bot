@@ -1,11 +1,15 @@
-# Ambientes Virtuais
+# Segurança e Credenciais
+.env
+
+# Banco de Dados (Não queremos sobrescrever a produção com testes locais)
+hopweibot.db
+*.sqlite3
+
+# Ambientes Virtuais do Python
 venv/
 env/
 
-# Arquivos de ambiente (Segredos)
-.env
-
-# Cache do Python e MacOS (caso use)
+# Arquivos temporários e de cache do Python
 __pycache__/
 *.pyc
-.DS_Store
+*.pyo
