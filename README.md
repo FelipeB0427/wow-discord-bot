@@ -24,8 +24,3 @@ O bot integra autenticação oficial da Blizzard (OAuth2) e consome a API do Rai
 * Ter o Python instalado na máquina.
 * Criar uma aplicação no [Discord Developer Portal](https://discord.com/developers/applications).
 * Criar um Client no [Blizzard Battle.net Developer Portal](https://develop.battle.net/).
-
-### 2. Clonando o Repositório
-```bash
-git clone [https://github.com/SEU_USUARIO/SEU_REPOSITORIO.git](https://github.com/SEU_USUARIO/SEU_REPOSITORIO.git)
-cd SEU_REPOSITORIO
