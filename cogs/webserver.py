@@ -13,9 +13,9 @@ class WebServer(commands.Cog):
     async def cog_load(self):
         self.runner = web.AppRunner(self.app)
         await self.runner.setup()
-        self.site = web.TCPSite(self.runner, 'localhost', 8080)
+        self.site = web.TCPSite(self.runner, '0.0.0.0', 8080)
         await self.site.start()
-        print("Web server started on http://localhost:8080")
+        print("Web server started on http://0.0.0.0:8080")
     
     async def cog_unload(self):
         await self.runner.cleanup()
