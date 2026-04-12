@@ -1,25 +1,25 @@
 import discord
 from discord.ext import commands
 from discord import app_commands
+
 from typing import List
+
 import os
 import asyncio
+import json
 
 from services.database import remove_active_group, search_characters, search_active_character, get_server_config, get_active_group
 from services.blizzard import generate_url_login
 
 from views.dungeon_views import format_comp, RoomControlView, CandidateView
 
-DUNGEON_LIST = [
-    "Magisters' Terrace", 
-    "Maisara Caverns", 
-    "Nexus-Point Xenas", 
-    "Windrunner Spire",
-    "Algeth'ar Academy", 
-    "Pit of Saron", 
-    "Seat of the Triumvirate", 
-    "Skyreach"
-]
+def load_dungeons_from_json():
+    try:
+        with open('data/dungeons.json', encoding='utf-8') as f:
+            data = json.load(f)
+        return data.get("dungeons", [])
+    except FileNotFoundError:
+        return []
 
 # Função auxiliar para formatar o texto de composição ao vivo
 def format_comp(roles: dict) -> str:
@@ -28,6 +28,7 @@ def format_comp(roles: dict) -> str:
 class Dungeons(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
+        self.dungeon_list = load_dungeons_from_json()
 
     @app_commands.command(name="configurar_bot", description="[Admin] Configura os canais e categorias do bot")
     @app_commands.checks.has_permissions(administrator=True)
@@ -194,7 +195,7 @@ class Dungeons(commands.Cog):
     async def dungeon_autocomplete(self, interaction: discord.Interaction, current: str) -> List[app_commands.Choice[str]]:
         return [
             app_commands.Choice(name=dungeon_name, value=dungeon_name)
-            for dungeon_name in DUNGEON_LIST if current.lower() in dungeon_name.lower()
+            for dungeon_name in self.dungeon_list if current.lower() in dungeon_name.lower()
         ][:25]
 
 async def setup(bot):
