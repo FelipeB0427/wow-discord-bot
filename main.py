@@ -48,6 +48,8 @@ class HopWeiBot(commands.Bot):
         except Exception:
             pass
 
+bot = HopWeiBot()
+
 @bot.event
 async def on_ready():
     print("--------")
