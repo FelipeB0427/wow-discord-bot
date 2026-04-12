@@ -2,10 +2,31 @@ import discord
 from discord.ext import commands
 
 import os
+import logging
+import logging.handlers
 
 from dotenv import load_dotenv
 
 from services.database import start_db
+
+logger = logging.getLogger('HopWeiBot')
+logger.setLevel(logging.INFO)
+
+file_handler = logging.handlers.RotatingFileHandler(
+    filename='hopwei_bot.log',
+    encoding='utf-8',
+    maxBytes=5 * 1024 * 1024,  # 5 MB
+    backupCount=5
+)
+
+console_handler = logging.StreamHandler()
+
+formatter = logging.Formatter('[{asctime}] [{levelname:<8}] {name}: {message}', datefmt='%Y-%m-%d %H:%M:%S', style='{')
+file_handler.setFormatter(formatter)
+console_handler.setFormatter(formatter)
+
+logger.addHandler(file_handler)
+logger.addHandler(console_handler)
 
 load_dotenv()
 TOKEN = os.getenv('DISCORD_TOKEN')
@@ -66,4 +87,4 @@ if __name__ == "__main__":
     if TOKEN is None:
         print("❌ Erro: O token do Discord não foi encontrado. Verifique o arquivo .env.")
     else:
-        bot.run(TOKEN)
+        bot.run(TOKEN, log_handler=None)
