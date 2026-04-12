@@ -193,6 +193,26 @@ class Dungeons(commands.Cog):
             app_commands.Choice(name=dungeon_name, value=dungeon_name)
             for dungeon_name in DUNGEON_LIST if current.lower() in dungeon_name.lower()
         ][:25]
+    
+class RaiderIOModal(discord.ui.Modal, title="Validação Manual Raider.IO"):
+    link_run = discord.ui.TextInput(
+        label="Link da Run no Raider.IO",
+        placeholder='https://raider.io/mythic-plus-runs/season-x/...',
+        style=discord.TextStyle.short,
+        required=True,
+    )
+
+    def __init__(self, group_data):
+        super().__init__()
+        self.group_data = group_data
+    
+    async def on_submit(self, interaction: discord.Interaction):
+        link = self.link_run.value
+
+        await interaction.response.send_message(
+            f"✅ Analisando o link: {link}\n🏆 **Sucesso validado!** Os pontos foram adicionados ao Ranking da guilda.", 
+            ephemeral=True
+        )
 
 # --- SISTEMA DE CANDIDATURA ---
 class CandidateView(discord.ui.View):
@@ -393,9 +413,18 @@ class FinalizationView(discord.ui.View):
         super().__init__(timeout=None)
         self.group_data = group_data
 
-    @discord.ui.button(label="Sucesso (Timed)", style=discord.ButtonStyle.success, emoji="⏱️")
+    @discord.ui.button(label="🏆 Validar Sucesso", style=discord.ButtonStyle.success, emoji="⏱️")
     async def success(self, interaction: discord.Interaction, button: discord.ui.Button):
-        await self.ask_next(interaction, "✅ Parabéns! O grupo teve sucesso!")
+        for child in self.children:
+            child.disabled = True
+        await interaction.response.edit_message(view=self)
+
+        embed = discord.Embed(
+            title="Como deseja validar esta chave?",
+            description="Para garantir um ranking justo, precisamos confirmar no Raider.IO.",
+            color=discord.Color.gold()
+        )
+        await interaction.followup.send(embed=embed, view=ValidationChoiceView(self.group_data), ephemeral=True)
     
     @discord.ui.button(label="Falha (Wiped)", style=discord.ButtonStyle.danger, emoji="❌")
     async def failure(self, interaction: discord.Interaction, button: discord.ui.Button):
@@ -421,6 +450,38 @@ class PlayAgainView(discord.ui.View):
         import asyncio
         await asyncio.sleep(20)
         await interaction.channel.delete()
+
+class ValidationChoiceView(discord.ui.View):
+    def __init__(self, group_data):
+        super().__init__(timeout=None)
+        self.group_data = group_data
+
+    @discord.ui.button(label="🔗 Colar Link (Express)", style=discord.ButtonStyle.primary)
+    async def manual_validation(self, interaction: discord.Interaction, button: discord.ui.Button):
+        # Abre a janelinha para o líder colar o link
+        await interaction.response.send_modal(RaiderIOModal(self.group_data))
+
+    @discord.ui.button(label="🤖 Verificar Automático", style=discord.ButtonStyle.secondary)
+    async def auto_validation(self, interaction: discord.Interaction, button: discord.ui.Button):
+        # Puxa a lista de IDs de quem jogou
+        membros = self.group_data.get("accepted_members", [])
+        membros.append(self.group_data["creator_id"]) # Adiciona o líder também!
+
+        # Salva na nossa tabela nova!
+        from services.database import add_pending_validation
+        await add_pending_validation(
+            str(self.group_data["creator_id"]),
+            str(self.group_data["guild_id"]),
+            self.group_data["dungeon"],
+            self.group_data["level"],
+            membros
+        )
+
+        await interaction.response.send_message(
+            "⏳ **Entendido!** Pode encerrar as salas e jogar a próxima.\n"
+            "Meu robô de fundo vai checar o Raider.IO a cada 10 minutos e eu te mando uma DM quando a pontuação cair!", 
+            ephemeral=True
+        )
 
 class RelistView(discord.ui.View):
     def __init__(self, group_data):

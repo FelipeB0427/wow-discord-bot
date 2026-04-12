@@ -38,6 +38,18 @@ async def start_db():
         ''')
         await db.commit()
 
+        await db.execute('''
+            CREATE TABLE IF NOT EXISTS pending_validations (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                creator_id TEXT,
+                guild_id TEXT,
+                dungeon_name TEXT,
+                dungeon_level INTEGER,
+                members TEXT
+            )
+        ''')
+        await db.commit()
+
 async def register_active_group(creator_id: str, channel_id: int, voice_channel_id: int, message_id: int, guild_id: str):
     async with aiosqlite.connect(DB_NAME) as db:
         await db.execute('''
@@ -118,4 +130,14 @@ async def set_active_character(discord_id: str, char_name: str, char_realm: str)
     async with aiosqlite.connect(DB_NAME) as db:
         await db.execute('UPDATE characters SET is_active = 0 WHERE discord_id = ?', (discord_id,))
         await db.execute('UPDATE characters SET is_active = 1 WHERE discord_id = ? AND name = ? AND realm = ?', (discord_id, char_name, char_realm))
+        await db.commit()
+
+async def add_pending_validation(creator_id: str, guild_id: str, dungeon_name: str, dungeon_level: int, members: list):
+    members_str = ",".join(str(m) for m in members)
+
+    async with aiosqlite.connect(DB_NAME) as db:
+        await db.execute('''
+            INSERT INTO pending_validations (creator_id, guild_id, dungeon_name, dungeon_level, members)
+            VALUES (?, ?, ?, ?, ?)
+        ''', (creator_id, guild_id, dungeon_name, dungeon_level, members_str))
         await db.commit()
