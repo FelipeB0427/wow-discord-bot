@@ -4,6 +4,8 @@ DB_NAME = "hopweibot.db"
 
 async def start_db():
     async with aiosqlite.connect(DB_NAME) as db:
+        await db.execute('PRAGMA journal_mode=WAL;')
+        
         await db.execute('''
             CREATE TABLE IF NOT EXISTS characters (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
