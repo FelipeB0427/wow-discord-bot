@@ -98,7 +98,6 @@ class CandidateView(discord.ui.View):
         default_char = await search_active_character(discord_id_str)
 
         if default_char:
-            # Ao invés de processar na hora, pergunta a função (Role)
             role_view = CandidateRoleView(default_char, self.private_channel_id, self.group_data)
             await interaction.response.send_message("Qual será a sua função (Role) no grupo?", view=role_view, ephemeral=True)
         else:
@@ -109,10 +108,10 @@ class CandidateView(discord.ui.View):
             view = CharacterSelectView(characters, self.private_channel_id, self.group_data)
             await interaction.response.send_message("Selecione o personagem:", view=view, ephemeral=True)
     
-    # 3. Processar o candidato agora recebe a 'role'
     async def process_candidate(self, interaction: discord.Interaction, char_name: str, char_realm: str, char_region: str, role: str):
         from services.raiderio import check_profile_raiderio
-        char_data = await check_profile_raiderio(char_name, char_realm, char_region)
+        
+        char_data = await check_profile_raiderio(interaction.client.session, char_name, char_realm, char_region)
 
         if not char_data:
             return await interaction.followup.send("❌ Erro ao buscar dados no Raider.IO.", ephemeral=True)

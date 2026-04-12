@@ -23,7 +23,7 @@ def generate_url_login(discord_user_id: str) -> str:
 
     return secure_url
 
-async def exchange_code_for_token(code: str) -> str | None:
+async def exchange_code_for_token(session: aiohttp.ClientSession, code: str) -> str | None:
     url = "https://oauth.battle.net/token"
 
     credentuals = f"{CLIENT_ID}:{CLIENT_SECRET}"
@@ -41,24 +41,19 @@ async def exchange_code_for_token(code: str) -> str | None:
         "code": code
     }
 
-    async with aiohttp.ClientSession() as session:
-        async with session.post(url, headers=headers, data=data) as response:
-            if response.status == 200:
-                token_data = await response.json()
-                return token_data.get("access_token")
-            else:
-                return None
+    async with session.post(url, headers=headers, data=data) as response:
+        if response.status == 200:
+            token_data = await response.json()
+            return token_data.get("access_token")
+        else:
+            return None
 
-async def search_character_account(token: str) -> dict | None:
+async def search_character_account(session: aiohttp.ClientSession, token: str) -> dict | None:
     url = "https://us.api.blizzard.com/profile/user/wow?namespace=profile-us&locale=en_US"
+    headers = {"Authorization": f"Bearer {token}"}
 
-    headers = {
-        "Authorization": f"Bearer {token}"
-    }
-
-    async with aiohttp.ClientSession() as session:
-        async with session.get(url, headers=headers) as response:
-            if response.status == 200:
-                return await response.json()
-            else:
-                return None
+    async with session.get(url, headers=headers) as response:
+        if response.status == 200:
+            return await response.json()
+        else:
+            return None
