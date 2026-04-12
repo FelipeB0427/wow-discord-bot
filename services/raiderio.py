@@ -30,3 +30,14 @@ async def check_profile_raiderio(char_name: str, realm: str, region: str):
                 "ioScore": ioScore,
                 "profile_url": data.get('profile_url') # Ajustado para bater com o dungeons.py
             }
+
+async def check_recent_runs(char_name: str, realm: str, region: str = "us"):
+    base_url = "https://raider.io/api/v1/characters/profile?region={region}&realm={realm}&name={char_name}&fields=mythic_plus_recent_runs"
+
+    async with aiohttp.ClientSession() as session:
+        async with session.get(base_url.format(region=region, realm=realm, char_name=char_name)) as response:
+            if response.status == 200:
+                data = await response.json()
+                return data.get('mythic_plus_recent_runs', [])
+            else:
+                return None

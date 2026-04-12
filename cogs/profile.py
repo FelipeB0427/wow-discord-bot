@@ -40,10 +40,8 @@ class ProfileView(discord.ui.View):
         selected_char = next((c for c in self.characters if c['id'] == char_id), None)
         
         if selected_char:
-            # 3. Agora podemos passar o 'realm' (e o que mais precisar) para a função!
             await set_active_character(str(interaction.user.id), char_id, selected_char['realm'])
             
-            # Melhoramos a mensagem usando o nome do personagem em vez do ID numérico
             await interaction.response.send_message(f"✅ Personagem principal definido para: **{selected_char['name']}**", ephemeral=True)
         else:
             await interaction.response.send_message("❌ Houve um erro ao selecionar o personagem.", ephemeral=True)
@@ -54,7 +52,6 @@ class Profile(commands.Cog):
 
     @app_commands.command(name="set_main_character", description="Define seu personagem principal")
     async def set_main_character(self, interaction: discord.Interaction):
-        # CORREÇÃO CRÍTICA: Variável local em vez de sobrescrever o módulo discord
         discord_id = str(interaction.user.id) 
         
         characters = await search_characters(discord_id)
