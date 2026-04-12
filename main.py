@@ -5,6 +5,8 @@ import os
 import logging
 import logging.handlers
 
+import aiohttp
+
 from dotenv import load_dotenv
 
 from services.database import start_db
@@ -36,9 +38,12 @@ class HopWeiBot(commands.Bot):
         intents = discord.Intents.default()
         intents.message_content = True
         super().__init__(command_prefix='!', intents=intents)
+        self.session: aiohttp.ClientSession = None
 
     async def setup_hook(self):
-        print("Iniciando o banco de dados...")
+        self.session = aiohttp.ClientSession()
+
+        logging.info("Iniciando o banco de dados...")
         await start_db()
 
         print("Carregando cogs...")
@@ -46,15 +51,20 @@ class HopWeiBot(commands.Bot):
             if filename.endswith('.py'):
                 try:
                     await self.load_extension(f'cogs.{filename[:-3]}')
-                    print(f'Cog {filename} carregado com sucesso.')
+                    logger.info(f'Cog {filename} carregado com sucesso.')
                 except Exception as e:
-                    print(f'Erro ao carregar o cog {filename}: {e}')
+                    logger.error(f'Erro ao carregar o cog {filename}: {e}')
                     
         self.tree.on_error = self.on_app_command_error
 
+    async def close(self):
+        if self.session:
+            await self.session.close()
+        await super().close()
+
     async def on_app_command_error(self, interaction: discord.Interaction, error: discord.app_commands.AppCommandError):
         comando = interaction.command.name if interaction.command else "Desconhecido"
-        print(f"⚠️ Erro no comando /{comando}: {error}")
+        logger.error(f"⚠️ Erro no comando /{comando}: {error}")
         
         mensagem_erro = "Oops! Os goblins da engenharia tropeçaram nos cabos. 💥\nOcorreu um erro inesperado. Tente novamente."
         

@@ -28,11 +28,11 @@ class WebServer(commands.Cog):
         if not code or not discord_user_id:
             return web.Response(text="Missing code or discord_user_id", status=400)
 
-        token = await exchange_code_for_token(code)
+        token = await exchange_code_for_token(self.bot.session, code)
         if not token:
             return web.Response(text="Failed to exchange code for token", status=500)
         
-        wow_data = await search_character_account(token)
+        wow_data = await search_character_account(self.bot.session, token)
         
         if wow_data and 'wow_accounts' in wow_data:
             char_list = []

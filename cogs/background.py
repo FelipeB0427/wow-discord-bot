@@ -36,7 +36,7 @@ class BackgroundTasks(commands.Cog):
                 print(f"⚠️ [Auto-Validação] Líder {creator_id} não tem personagem ativo. Pulando validação do grupo {run_id}.")
                 continue
 
-            recent_runs = await check_recent_runs(leader['name'], leader['realm'])
+            recent_runs = await check_recent_runs(self.bot.session, leader['name'], leader['realm'])
             if not recent_runs:
                 print(f"⚠️ [Auto-Validação] Não foi possível obter runs recentes para {leader['name']}. Pulando validação do grupo {run_id}.")
                 continue
