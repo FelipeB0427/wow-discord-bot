@@ -3,6 +3,7 @@ from discord.ext import commands
 from discord import app_commands
 from typing import List
 import os
+import asyncio
 
 from services.database import remove_active_group, search_characters, search_active_character, get_server_config, get_active_group
 from services.blizzard import generate_url_login
@@ -21,6 +22,34 @@ DUNGEON_LIST = [
 # Função auxiliar para formatar o texto de composição ao vivo
 def format_comp(roles: dict) -> str:
     return f"🛡️ Tank: {roles.get('Tank', 0)}/1 | 💚 Healer: {roles.get('Healer', 0)}/1 | ⚔️ DPS: {roles.get('DPS', 0)}/3"
+
+async def cleanup_dungeon_room(client: discord.Client, group_data: dict):
+    guild = client.get_guild(group_data.get("guild_id"))
+    if not guild:
+        return
+
+    lfg_channel_id = group_data.get("lfg_channel_id")
+    lfg_message_id = group_data.get("lfg_message_id")
+    if lfg_channel_id and lfg_message_id:
+        lfg_channel = guild.get_channel(lfg_channel_id)
+        if lfg_channel:
+            try:
+                lfg_msg = await lfg_channel.fetch_message(lfg_message_id)
+                await lfg_msg.delete()
+            except discord.NotFound:
+                pass
+    
+    voice_channel_id = group_data.get("voice_channel_id")
+    if voice_channel_id:
+        voice_channel = guild.get_channel(voice_channel_id)
+        if voice_channel:
+            try:
+                await voice_channel.delete(reason="A Dungeon foi concluída ou encerrada (O canal será excluído).")
+            except Exception:
+                pass
+    
+    from services.database import remove_active_group
+    await remove_active_group(str(group_data["creator_id"]))
 
 class Dungeons(commands.Cog):
     def __init__(self, bot):
@@ -213,6 +242,14 @@ class RaiderIOModal(discord.ui.Modal, title="Validação Manual Raider.IO"):
             f"✅ Analisando o link: {link}\n🏆 **Sucesso validado!** Os pontos foram adicionados ao Ranking da guilda.", 
             ephemeral=True
         )
+    
+        await asyncio.sleep(30)
+
+        await cleanup_dungeon_room(interaction.client, self.group_data)
+        try:
+            await self.panel_message.delete()
+        except Exception:
+            pass
 
 # --- SISTEMA DE CANDIDATURA ---
 class CandidateView(discord.ui.View):
@@ -432,7 +469,7 @@ class FinalizationView(discord.ui.View):
     
     async def ask_next(self, interaction: discord.Interaction, message):
         embed = discord.Embed(title="Desejam jogar novamente?", description=f"{message}\n\nPretendem fazer outra chave?", color=discord.Color.blue())
-        await interaction.response.send_message(embed=embed, view=PlayAgainView(self.group_data))
+        await interaction.response.send_message(embed=embed, view=PlayAgainView(self.group_data, interaction.message))
 
 class PlayAgainView(discord.ui.View):
     def __init__(self, group_data):
@@ -446,10 +483,15 @@ class PlayAgainView(discord.ui.View):
 
     @discord.ui.button(label="Não, obrigado", style=discord.ButtonStyle.secondary)
     async def no_thanks(self, interaction: discord.Interaction, button: discord.ui.Button):
-        await interaction.response.send_message("Até a próxima!", ephemeral=True)
-        import asyncio
-        await asyncio.sleep(20)
-        await interaction.channel.delete()
+        await interaction.response.send_message("Até a próxima! Encerrando a sala de voz em 30 segundos...", ephemeral=True)     
+
+        await asyncio.sleep(30)
+
+        await cleanup_dungeon_room(interaction.client, self.group_data)
+        try:
+            await interaction.message.delete()
+        except Exception:
+            pass
 
 class ValidationChoiceView(discord.ui.View):
     def __init__(self, group_data):
@@ -459,7 +501,7 @@ class ValidationChoiceView(discord.ui.View):
     @discord.ui.button(label="🔗 Colar Link (Express)", style=discord.ButtonStyle.primary)
     async def manual_validation(self, interaction: discord.Interaction, button: discord.ui.Button):
         # Abre a janelinha para o líder colar o link
-        await interaction.response.send_modal(RaiderIOModal(self.group_data))
+        await interaction.response.send_modal(RaiderIOModal(self.group_data, interaction.message))
 
     @discord.ui.button(label="🤖 Verificar Automático", style=discord.ButtonStyle.secondary)
     async def auto_validation(self, interaction: discord.Interaction, button: discord.ui.Button):
@@ -482,6 +524,14 @@ class ValidationChoiceView(discord.ui.View):
             "Meu robô de fundo vai checar o Raider.IO a cada 10 minutos e eu te mando uma DM quando a pontuação cair!", 
             ephemeral=True
         )
+
+        await asyncio.sleep(30)
+
+        await cleanup_dungeon_room(interaction.client, self.group_data)
+        try:
+            await interaction.message.delete()
+        except Exception:
+            pass
 
 class RelistView(discord.ui.View):
     def __init__(self, group_data):
